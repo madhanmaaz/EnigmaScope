@@ -30,15 +30,16 @@ On first load, you will be prompted to set a password. On subsequent loads, you 
 
 ```
 +======== COMMANDS ========+
-  help               This menu.
-  q                  Exit.
-  clear              Clear screen.
+    help               This menu.
+    q                  Exit.
+    clear              Clear screen.
 
-  list               List all files.
-  write  <FILE ...>  Append file(s). Supports globs and multiple paths.
-  dwrite <FILE ...>  Same as write but deletes source file(s) after.
-  read   <ID | *>    Decrypt and export file(s).
-  delete <ID | *>    Remove file(s) from capsule.
+    list               List all files.
+    write  <FILE ...>  Append file(s). Supports globs and multiple paths.
+    dwrite <FILE ...>  Same as write but deletes source file(s) after.
+    read   <ID | *>    Decrypt and export file(s).
+    cat    <ID | *>    Show text file(s) in terminal. Nothing saved to disk.
+    delete <ID | *>    Remove file(s) from capsule.
 +==========================+
 ```
 

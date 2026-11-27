@@ -269,12 +269,32 @@ list               List all files.
 write  <FILE ...>  Append file(s). Supports globs and multiple paths.
 dwrite <FILE ...>  Same as write but deletes source file(s) after.
 read   <ID | *>    Decrypt and export file(s).
+cat    <ID | *>    Show text file(s) in terminal. Nothing saved to disk.
 delete <ID | *>    Remove file(s) from capsule.
 """
 
 
 def filterFilename(filename: str):
     return re.sub(r"[^A-Za-z0-9_.-]", "_", filename.replace(" ", "_"))
+
+
+def decodeText(data: bytes):
+    """Return printable text, or None if data is not UTF-8 text."""
+    if b"\x00" in data:
+        return None
+
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None
+
+    # neutralise control chars so file content can't send terminal escape codes
+    text = text.replace("\r\n", "\n")
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "\ufffd", text)
+
+    # replace anything the console can't encode (ex: legacy Windows code pages)
+    encoding = sys.stdout.encoding or "utf-8"
+    return text.encode(encoding, "replace").decode(encoding)
 
 
 def repl(
@@ -388,6 +408,43 @@ def repl(
                     del data
 
                 print("[+] done.\n")
+
+        elif cmd == "cat":
+            if not args:
+                print("Usage: cat <ID | *>")
+                continue
+
+            ids = Capsule.resolve(args[0], len(entries))
+            if ids is None:
+                print(f"[-] Invalid id '{args[0]}'.")
+                continue
+
+            with open(path, "rb") as f:
+                for idx in ids:
+                    e = entries[idx]
+                    h = e["header"]
+
+                    try:
+                        f.seek(e["dataOffset"])
+                        data = Crypto.decrypt(f.read(e["dataLen"]), key)
+                    except Exception:
+                        print(f"[-] Decryption failed for [{idx}] {h['name']}.")
+                        continue
+
+                    # detect by content: mimetypes misses .env, .md, .ts, etc.
+                    text = decodeText(data)
+                    del data
+
+                    if text is None:
+                        print(
+                            f"[-] ({idx}) {h['name']} is not a text file. Use 'read {idx}'."
+                        )
+                        continue
+
+                    print(f"\n----- ({idx}) {h['name']} -----")
+                    print(text, end="" if text.endswith("\n") else "\n")
+                    print(f"----- end ({idx}) -----\n")
+                    del text
 
         elif cmd == "delete":
             if not args:
