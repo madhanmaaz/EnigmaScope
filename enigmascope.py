@@ -1,3 +1,6 @@
+# Copyright (c) 2024 Madhan (Madhanmaaz)
+# LICENSE: MIT License
+
 import argparse
 import getpass
 import glob
@@ -532,4 +535,5 @@ def main():
         print(f"[-] {e}")
 
 
-main()
+if __name__ == "__main__":
+    main()
